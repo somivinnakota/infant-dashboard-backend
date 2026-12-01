@@ -66,7 +66,7 @@ npm start                # http://127.0.0.1:5000
 
 Then start the frontend (see its README) and open http://localhost:3000.
 
-**Tests:** `npm test` runs 32 tests in a few seconds. They need no keys or internet. Run them
+**Tests:** `npm test` runs 33 tests in a few seconds. They need no keys or internet. Run them
 before every push; GitHub also runs them on every push and shows a red cross if one fails.
 
 ## Putting a change live

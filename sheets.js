@@ -102,7 +102,7 @@ function keyFor(page, sheet) {
   // (the same event can run on several dates).
   const name = find(/event|conference/i, /title|headline/i, /name|presenter|speaker|outlet/i);
   // A date column: "Date", "Dates", "Event date" … but not "Update for 2026", which only contains the letters.
-  const date = find(/\bdates?\b/i, /(?<!up)date/i, /\bwhen\b|\bday\b/i);c
+  const date = find(/\bdates?\b/i, /(?<!up)date/i, /\bwhen\b|\bday\b/i);
   const columns = [name, date].filter(Boolean);
   if (columns.length) return { columns, label: columns.join(' + ') };
   return null;

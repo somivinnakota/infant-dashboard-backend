@@ -38,3 +38,9 @@ test('differences in capitals or accents do not create duplicates', () => {
   const rows = merge([['rte', 'new monitor for newborns', '2026-03-01', '1000']]);
   assert.strictEqual(rows.length, 2);
 });
+
+test('event sheets are matched by event name and date', () => {
+  const events = { name: 'Events', headers: ['Event', 'Date'], rows: [{ Event: 'Open day', Date: '2026-05-01' }] };
+  const result = mergeWorkbook('events', { fileName: 'a.xlsx', sheets: [events] }, { fileName: 'b.xlsx', sheets: [events] });
+  assert.strictEqual(result.summary.unchanged, 1);
+});
