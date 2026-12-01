@@ -22,8 +22,10 @@
 //                   not be verified automatically (listed, not counted; it can be added by hand)
 //   not_infant    - the addresses were checked and none names INFANT (listed, not counted)
 //
-// LISTED RESEARCHERS: a paper by someone on the roster is also verified when THAT AUTHOR'S OWN address
-// on the paper names UCC, CUMH or INFANT. A UCC address belonging to a co-author is not enough.
+// LISTED RESEARCHERS: a paper by someone on the roster counts under the same rule as everyone else
+// (an address naming INFANT). If THAT AUTHOR'S OWN address on the paper names UCC or CUMH, this is
+// saved on the paper as researcherEvidence, only as a hint for picking papers by hand: it does not
+// make the paper count. (Until November 2026 it did, which counted non-INFANT work.)
 //
 // BY HAND: any listed paper can be added to, or removed from, the counted collection on the
 // Publications page. Those decisions are saved in publication-overrides.json and survive rebuilds.
@@ -31,7 +33,7 @@
 // Each paper is dated by when it was first published (online first, if earlier than the journal issue).
 //
 // Rebuilt once a day (or on request). The last finished list is saved to publications-cache.json,
-// so a restart shows it straight away. Needs ELSEVIER_API_KEY in backend/.env (and on Render).
+// so a restart shows it straight away. Needs ELSEVIER_API_KEY in backend/.env.
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -217,7 +219,7 @@ async function scopusSearch(query, apiKey) {
         timeout: TIMEOUT,
       }));
     } catch (error) {
-      // Off the university network (e.g. on Render) Scopus allows only 25 results per request.
+      // Off the university network Scopus allows only 25 results per request.
       // Switch down and retry. Checked against this request's own page size, because two searches
       // run at once and the other one may already have switched the setting down.
       if (error.response?.status === 400 && count > SCOPUS_SMALL_PAGE) {

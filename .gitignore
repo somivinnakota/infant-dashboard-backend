@@ -11,3 +11,9 @@ meta-history.json
 linkedin-history.json
 # Uploaded sheets (KPI tracker, press, events, conferences) when DATA_DIR is not set
 sheets/
+# Data the dashboard saves while running. On the server it lives in DATA_DIR and is backed up
+# there; in git it would go out of date and be visible to anyone who can see the repo.
+social-data.json
+publications-cache.json
+publication-overrides.json
+executive/saved-reports/
