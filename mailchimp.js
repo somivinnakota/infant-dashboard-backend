@@ -1,5 +1,5 @@
 // Mailchimp campaign reports for the dashboard.
-// The API key stays on the server (MAILCHIMP_API_KEY in .env / Render); the browser only gets the numbers.
+// The API key stays on the server (MAILCHIMP_API_KEY in .env); the browser only gets the numbers.
 
 const { createCache } = require('./cache');
 const { MINUTE } = require('./time');

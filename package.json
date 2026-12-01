@@ -4,7 +4,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test executive/tests/executive.tests.js"
+    "test": "node --test executive/tests/executive.tests.js tests/social-import.test.js tests/sheets.test.js tests/publications.test.js"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,30 @@
+# Keeps the dashboard backend running, and starts it again after a crash or a server reboot.
+# Goes in /etc/systemd/system/infant-dashboard.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now infant-dashboard
+# Log:      journalctl -u infant-dashboard -f
+# Restart:  sudo systemctl restart infant-dashboard
+
+[Unit]
+Description=INFANT engagement dashboard (backend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=infant-dashboard
+Group=infant-dashboard
+WorkingDirectory=/opt/infant-dashboard/backend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+
+# Protections. The app can still write to its data folder (DATA_DIR) and to its own .env,
+# which the automatic Facebook token renewal updates.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
