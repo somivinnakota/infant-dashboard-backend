@@ -27,8 +27,10 @@ Browser ──HTTPS──> nginx on the Ubuntu server (AWS)
 - The dashboard has **no login of its own**. Who can reach it is controlled by UCC (network/VPN
   rules or UCC sign-in in front of the site).
 - Everything the dashboard saves (uploaded exports and sheets, saved reports, hand-picked
-  publications) is kept in the data folder, `/var/lib/infant-dashboard` on the server. It is not
-  in git, and it is the one thing to back up.
+  publications) is kept in the data folder, `/var/lib/infant-dashboard` on the server, and it is
+  the one thing to back up. `publication-overrides.json` (the hand-picked publications) and
+  `social-data.json` are also in git as a starting copy: the server copies them into the data
+  folder the first time it starts, and from then on uses the data folder's copy.
 - Keys and passwords are in `.env` on the server, never in git. `.env.example` lists them all.
 
 ## Where things are
@@ -187,8 +189,9 @@ sudo -u infant-dashboard git clone git@github-frontend:somivinnakota/frontend.gi
 
 ### 4. Copy the existing data across (once)
 
-The data saved so far is not in git. Copy these from the laptop's backend folder (whichever
-exist) into `/var/lib/infant-dashboard` on the server, with these names:
+`publication-overrides.json` and `social-data.json` come with the code and are copied into the
+data folder automatically on the first start. Copy the rest from the laptop's backend folder
+(whichever exist) into `/var/lib/infant-dashboard` on the server, with these names:
 
 | On the laptop (backend folder) | On the server (`/var/lib/infant-dashboard/`) |
 |---|---|
