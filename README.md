@@ -18,14 +18,13 @@ The website itself (React) is in a separate repo: `somivinnakota/frontend`.
 ## How it fits together
 
 ```
-Browser ──HTTPS──> nginx on the Ubuntu server (AWS)
-                     ├── /          the website: frontend/build
-                     └── /api/...   this backend, running on 127.0.0.1:5000
+Browser ──HTTPS──> AWS load balancer ──HTTP──> nginx on the Ubuntu server (AWS)
+                  (holds the certificate)           ├── /          the website: frontend/build
+                                                    └── /api/...   this backend, running on 127.0.0.1:5000
 ```
 
 - The backend only listens on `127.0.0.1`, so it can only be reached through nginx.
-- The dashboard has **no login of its own**. Who can reach it is controlled by UCC (network/VPN
-  rules or UCC sign-in in front of the site).
+- Everyone logs in with a username and password before seeing anything (see [Logins](#logins)).
 - Everything the dashboard saves (uploaded exports and sheets, saved reports, hand-picked
   publications) is kept in the data folder, `/var/lib/infant-dashboard` on the server, and it is
   the one thing to back up. `publication-overrides.json` (the hand-picked publications) and
@@ -52,7 +51,7 @@ Browser ──HTTPS──> nginx on the Ubuntu server (AWS)
 | `data-dir.js` | Decides where saved data goes (`DATA_DIR`) |
 | `cache.js`, `time.js`, `format.js` | Small shared helpers |
 | `tests/`, `executive/tests/` | Automatic tests (`npm test`) |
-| `deploy/` | Files for the Ubuntu server: nginx site, systemd service, update script |
+| `deploy/` | Files for the Ubuntu server: nginx site (`nginx-dashboard-alb.conf` is the one in use), systemd service, update script |
 
 ## Running it on a laptop
 
@@ -109,6 +108,21 @@ sudo -u infant-dashboard nano /opt/infant-dashboard/backend/.env
 sudo systemctl restart infant-dashboard
 ```
 
+## Logins
+
+Everyone logs in with a username and password before seeing the dashboard. nginx asks for them,
+so it covers every page and all the data. The accounts are in `/etc/nginx/infant-dashboard.users`
+on the server (never in git). Changes take effect straight away.
+
+```bash
+sudo htpasswd /etc/nginx/infant-dashboard.users NAME       # add someone, or change their password
+sudo htpasswd -D /etc/nginx/infant-dashboard.users NAME    # remove someone
+sudo cut -d: -f1 /etc/nginx/infant-dashboard.users         # list who has an account
+```
+
+Give each person their own account, so it can be removed when they leave. The browser remembers
+the login until it's closed; there is no "log out" button.
+
 ## Common changes
 
 **The figures on the Overview page** (2 million infants, €80 million funding and so on) are typed
@@ -128,8 +142,13 @@ in git. Those choices are saved in the data folder on the server.
 
 ## Setting up the server (first time only)
 
-The server is Ubuntu 24.04 on AWS, with Node.js 22, nginx, git and certbot installed by UCC IT.
-Run these as your own user (with sudo).
+The server is Ubuntu 26.04 on AWS (54.217.188.62), set up by UCC IT, with Node.js 22 and nginx
+installed. It sits behind an AWS load balancer, which holds the HTTPS certificate. Log in from
+eduroam (UCC IT can open this up) with your own key, and run these as your own user (with sudo):
+
+```bash
+ssh -i ~/.ssh/id_ed25519 YOUR-USERNAME@54.217.188.62
+```
 
 ### 1. Check Node.js
 
@@ -245,26 +264,36 @@ sudo systemctl enable --now infant-dashboard
 curl http://127.0.0.1:5000/api/impact-data | head -c 200     # should show the impact figures
 ```
 
-### 8. nginx and HTTPS
+### 8. nginx and logins
 
-First get the certificate, while nginx is still showing its default page (dashboard.infantcentre.ie
-must already point at this server, and port 80 must be open):
+The AWS load balancer handles HTTPS and passes visitors to this server on port 80, so the server
+needs no certificate of its own. The load balancer's health check must use the path `/lb-health`.
+
+First create the login file with your own account (`-c` creates the file: only use it this once):
 
 ```bash
-sudo certbot certonly --webroot -w /var/www/html -d dashboard.infantcentre.ie --deploy-hook "systemctl reload nginx"
+sudo apt install -y apache2-utils
+sudo htpasswd -c /etc/nginx/infant-dashboard.users YOUR-NAME
+sudo chown root:www-data /etc/nginx/infant-dashboard.users && sudo chmod 640 /etc/nginx/infant-dashboard.users
 ```
 
 Then switch nginx over to the dashboard:
 
 ```bash
-sudo cp /opt/infant-dashboard/backend/deploy/nginx-dashboard.conf /etc/nginx/sites-available/infant-dashboard
-sudo ln -s /etc/nginx/sites-available/infant-dashboard /etc/nginx/sites-enabled/
+sudo cp /opt/infant-dashboard/backend/deploy/nginx-dashboard-alb.conf /etc/nginx/sites-available/infant-dashboard
+sudo ln -sf /etc/nginx/sites-available/infant-dashboard /etc/nginx/sites-enabled/infant-dashboard
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Open https://dashboard.infantcentre.ie: the dashboard should load. The certificate renews itself;
-`sudo certbot renew --dry-run` checks that renewal works.
+Open https://dashboard.infantcentre.ie: it should ask for a username and password, then show the
+dashboard.
+
+The load balancer's idle timeout must be at least 180 seconds, or long AI reports are cut off.
+UCC IT manages the load balancer.
+
+(`deploy/nginx-dashboard.conf` is for a server without a load balancer, which gets its own
+certificate with certbot. It isn't used on the current server.)
 
 ### 9. Backups
 
